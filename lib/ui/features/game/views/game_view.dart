@@ -46,6 +46,8 @@ class GameView extends ConsumerStatefulWidget {
 }
 
 class _GameViewState extends ConsumerState<GameView> {
+  Offset? _dragPosition;
+
   @override
   void initState() {
     super.initState();
@@ -174,18 +176,25 @@ class _GameViewState extends ConsumerState<GameView> {
 
                     return GestureDetector(
                       onPanStart: (details) {
+                        setState(() => _dragPosition = details.localPosition);
                         final pos = details.localPosition;
                         final c = (pos.dx / cellSize).floor();
                         final r = (pos.dy / cellSize).floor();
                         ref.read(gameViewModelProvider.notifier).startDrag(r, c);
                       },
                       onPanUpdate: (details) {
+                        setState(() => _dragPosition = details.localPosition);
                         final pos = details.localPosition;
                         final c = (pos.dx / cellSize).floor();
                         final r = (pos.dy / cellSize).floor();
                         ref.read(gameViewModelProvider.notifier).updateDrag(r, c);
                       },
                       onPanEnd: (_) {
+                        setState(() => _dragPosition = null);
+                        ref.read(gameViewModelProvider.notifier).endDrag();
+                      },
+                      onPanCancel: () {
+                        setState(() => _dragPosition = null);
                         ref.read(gameViewModelProvider.notifier).endDrag();
                       },
                       child: SizedBox(
@@ -204,11 +213,11 @@ class _GameViewState extends ConsumerState<GameView> {
                                         child: Container(
                                           margin: const EdgeInsets.all(2.0),
                                           decoration: BoxDecoration(
-                                            color: const Color(0xFFECEAE4),
+                                            color: Colors.white,
                                             borderRadius: BorderRadius.circular(8),
                                             boxShadow: [
                                               BoxShadow(
-                                                color: const Color(0xFFDDD9CF),
+                                                color: const Color(0xFFE4E2DC),
                                                 offset: const Offset(0, 3),
                                                 blurRadius: 0,
                                               ),
@@ -245,8 +254,8 @@ class _GameViewState extends ConsumerState<GameView> {
                                   child: TweenAnimationBuilder<double>(
                                     key: ValueKey('${rect.minRow}_${rect.minCol}_${rect.maxRow}_${rect.maxCol}'),
                                     tween: Tween<double>(begin: 0.85, end: 1.0),
-                                    duration: const Duration(milliseconds: 300),
-                                    curve: Curves.elasticOut,
+                                    duration: const Duration(milliseconds: 180),
+                                    curve: const Cubic(0.34, 1.56, 0.64, 1.0),
                                     builder: (context, scale, child) {
                                       return Transform.scale(
                                         scale: scale,
@@ -350,6 +359,57 @@ class _GameViewState extends ConsumerState<GameView> {
                                 }),
                               ),
                             ),
+
+                            if (state.previewRect != null && _dragPosition != null)
+                              Positioned(
+                                left: _dragPosition!.dx.clamp(24.0, sideLength - 24.0),
+                                top: _dragPosition!.dy - 52,
+                                child: FractionalTranslation(
+                                  translation: const Offset(-0.5, -0.5),
+                                  child: IgnorePointer(
+                                    child: TweenAnimationBuilder<double>(
+                                      key: const ValueKey('floating_indicator_pickup'),
+                                      tween: Tween<double>(begin: 0.75, end: 1.0),
+                                      duration: const Duration(milliseconds: 150),
+                                      curve: Curves.easeOut,
+                                      builder: (context, scale, child) {
+                                        return Transform.scale(
+                                          scale: scale,
+                                          child: child,
+                                        );
+                                      },
+                                      child: Container(
+                                        width: 46,
+                                        height: 46,
+                                        alignment: Alignment.center,
+                                        decoration: BoxDecoration(
+                                          color: AppColors.surface,
+                                          shape: BoxShape.circle,
+                                          border: Border.all(
+                                            color: AppColors.border,
+                                            width: 2.0,
+                                          ),
+                                          boxShadow: [
+                                            BoxShadow(
+                                              color: AppColors.headingDark.withValues(alpha: 0.18),
+                                              offset: const Offset(0, 4),
+                                              blurRadius: 6,
+                                            ),
+                                          ],
+                                        ),
+                                        child: Text(
+                                          '${state.previewRect!.area}',
+                                          style: TextStyle(
+                                            fontSize: 20,
+                                            fontWeight: FontWeight.bold,
+                                            color: AppColors.headingDark,
+                                          ),
+                                        ),
+                                      ),
+                                    ),
+                                  ),
+                                ),
+                              ),
                           ],
                         ),
                       ),
@@ -897,34 +957,47 @@ class _DragPreviewWidgetState extends State<_DragPreviewWidget> with SingleTicke
     final width = math.max(0.0, widget.rect.width * widget.cellSize - 4);
     final height = math.max(0.0, widget.rect.height * widget.cellSize - 4);
 
-    return Positioned(
+    return AnimatedPositioned(
+      duration: const Duration(milliseconds: 180),
+      curve: const Cubic(0.34, 1.56, 0.64, 1.0),
       left: left,
       top: top,
       width: width,
       height: height,
       child: IgnorePointer(
-        child: AnimatedBuilder(
-          animation: _controller,
-          builder: (context, child) {
-            final alpha = 0.35 + 0.2 * _controller.value;
-            return Container(
-              decoration: BoxDecoration(
-                color: AppColors.primary.withValues(alpha: alpha),
-                borderRadius: BorderRadius.circular(8),
-                border: Border.all(
-                  color: Colors.white,
-                  width: 2.5,
-                ),
-                boxShadow: [
-                  BoxShadow(
-                    color: Colors.white.withValues(alpha: 0.5 * _controller.value),
-                    blurRadius: 8,
-                    spreadRadius: 1,
-                  ),
-                ],
-              ),
+        child: TweenAnimationBuilder<double>(
+          tween: Tween<double>(begin: 0.92, end: 1.0),
+          duration: const Duration(milliseconds: 150),
+          curve: Curves.easeOut,
+          builder: (context, scale, child) {
+            return Transform.scale(
+              scale: scale,
+              child: child,
             );
           },
+          child: AnimatedBuilder(
+            animation: _controller,
+            builder: (context, child) {
+              final alpha = 0.35 + 0.2 * _controller.value;
+              return Container(
+                decoration: BoxDecoration(
+                  color: AppColors.primary.withValues(alpha: alpha),
+                  borderRadius: BorderRadius.circular(8),
+                  border: Border.all(
+                    color: Colors.white,
+                    width: 2.5,
+                  ),
+                  boxShadow: [
+                    BoxShadow(
+                      color: Colors.white.withValues(alpha: 0.5 * _controller.value),
+                      blurRadius: 8,
+                      spreadRadius: 1,
+                    ),
+                  ],
+                ),
+              );
+            },
+          ),
         ),
       ),
     );
