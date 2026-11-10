@@ -149,6 +149,7 @@ class _GameViewState extends ConsumerState<GameView> {
     if (level == null) return const SizedBox.shrink();
 
     final N = level.gridSize;
+    final isDark = AppColors.currentTheme.isDark;
 
     return Column(
       children: [
@@ -213,11 +214,12 @@ class _GameViewState extends ConsumerState<GameView> {
                                         child: Container(
                                           margin: const EdgeInsets.all(2.0),
                                           decoration: BoxDecoration(
-                                            color: Colors.white,
+                                            color: isDark ? AppColors.surface : Colors.white,
                                             borderRadius: BorderRadius.circular(8),
+                                            border: isDark ? Border.all(color: AppColors.gridLines, width: 1.0) : null,
                                             boxShadow: [
                                               BoxShadow(
-                                                color: const Color(0xFFE4E2DC),
+                                                color: isDark ? const Color(0xFF0A0A0A) : const Color(0xFFE4E2DC),
                                                 offset: const Offset(0, 3),
                                                 blurRadius: 0,
                                               ),
@@ -330,7 +332,7 @@ class _GameViewState extends ConsumerState<GameView> {
                                         final isValidLock = rectIdx >= 0 && CellRules.isValidBlock(state.placedRects[rectIdx], level);
                                         final textColor = rectIdx >= 0
                                             ? _blockThemes[rectIdx % _blockThemes.length].textColor
-                                            : const Color(0xFF2D2D2D);
+                                            : (isDark ? Colors.white : const Color(0xFF2D2D2D));
 
                                         return Expanded(
                                           child: Center(
