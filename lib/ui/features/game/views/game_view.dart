@@ -1,5 +1,5 @@
 import 'dart:math' as math;
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:url_launcher/url_launcher.dart';
 
@@ -74,7 +74,12 @@ class _GameViewState extends ConsumerState<GameView> {
       }
     });
 
-    return Scaffold(
+    return PopScope(
+      canPop: state.isComplete || state.error != null,
+      onPopInvokedWithResult: (didPop, _) {
+        if (!didPop) _confirmLeave();
+      },
+      child: Scaffold(
       backgroundColor: AppColors.bg,
       body: SafeArea(
         child: Stack(
@@ -89,7 +94,7 @@ class _GameViewState extends ConsumerState<GameView> {
                       _circleButton(
                         icon: Icons.arrow_back_ios_new_rounded,
                         iconSize: 18,
-                        onTap: () => Navigator.pop(context),
+                        onTap: () => Navigator.maybePop(context),
                       ),
                       Text(
                         state.isRandomMode
@@ -141,6 +146,7 @@ class _GameViewState extends ConsumerState<GameView> {
           ],
         ),
       ),
+    ),
     );
   }
 
@@ -707,6 +713,75 @@ class _GameViewState extends ConsumerState<GameView> {
       try {
         await launchUrl(uri, mode: LaunchMode.inAppBrowserView);
       } catch (_) {}
+    }
+  }
+
+  Future<void> _confirmLeave() async {
+    final shouldLeave = await showDialog<bool>(
+      context: context,
+      barrierColor: Colors.black.withValues(alpha: 0.75),
+      builder: (dialogContext) => Dialog(
+        backgroundColor: Colors.transparent,
+        elevation: 0,
+        child: Container(
+          decoration: BoxDecoration(
+            color: AppColors.surface,
+            borderRadius: BorderRadius.circular(20),
+            border: Border.all(color: AppColors.border, width: 1.5),
+          ),
+          padding: const EdgeInsets.all(24),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Text(
+                'Leave game?',
+                style: TextStyle(
+                  fontSize: 16,
+                  fontWeight: FontWeight.w600,
+                  color: AppColors.headingDark,
+                ),
+              ),
+              const SizedBox(height: 10),
+              Text(
+                'Are you sure you want to exit the current puzzle?',
+                textAlign: TextAlign.center,
+                style: TextStyle(
+                  fontSize: 13,
+                  color: AppColors.subtext,
+                  height: 1.35,
+                ),
+              ),
+              const SizedBox(height: 24),
+              Row(
+                children: [
+                  Expanded(
+                    child: TangibleButton(
+                      text: 'Stay',
+                      isSecondary: true,
+                      height: 44,
+                      onPressed: () => Navigator.pop(dialogContext, false),
+                    ),
+                  ),
+                  const SizedBox(width: 12),
+                  Expanded(
+                    child: TangibleButton(
+                      text: 'Leave',
+                      backgroundColor: AppColors.primary,
+                      textColor: AppColors.headingDark,
+                      borderColor: AppColors.border,
+                      height: 44,
+                      onPressed: () => Navigator.pop(dialogContext, true),
+                    ),
+                  ),
+                ],
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+    if (shouldLeave == true && mounted) {
+      Navigator.pop(context);
     }
   }
 }

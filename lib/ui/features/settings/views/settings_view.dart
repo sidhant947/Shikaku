@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import 'package:shikaku/domain/models/app_settings.dart';
@@ -169,13 +169,13 @@ class SettingsView extends ConsumerWidget {
                   ),
                   const SizedBox(height: 12),
                   TangibleButton(
-                    text: 'Follow on Twitter',
+                    text: 'Subscribe to Newsletter',
                     isSecondary: true,
                     height: 48,
                     backgroundColor: AppColors.surface,
                     textColor: AppColors.headingDark,
                     borderColor: AppColors.border,
-                    onPressed: () => _openUrl('https://x.com/vgbhuop'),
+                    onPressed: () => _openUrl('https://sidhant947.substack.com/'),
                   ),
                   const SizedBox(height: 12),
                   TangibleButton(
